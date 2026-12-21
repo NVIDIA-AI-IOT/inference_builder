@@ -559,9 +559,13 @@ class BaseTensorOutput(BufferRetriever, BatchMetadataOperator):
 
         def _drain(queue, stashed, collected, indices):
             """Drain a queue into collected slots using stash for leftovers."""
-            while stashed:
-                data = stashed.pop(0)
+            remaining = []
+            for data in stashed:
                 move_data(data, collected)
+                if any(d is not None for d in data):
+                    remaining.append(data)
+            stashed.clear()
+            stashed.extend(remaining)
             while not all(collected[i] is not None for i in indices):
                 try:
                     data = queue.get(timeout=timeout)
